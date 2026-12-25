@@ -54,14 +54,14 @@
   "dependencies": {
     "@kud/sonarqube": "^0.1.0",
     "blessed": "0.1.81",
-    "chalk": "5.6.2",
+    "chalk": "6.0.1",
     "cli-highlight": "2.1.11",
-    "commander": "14.0.0"
+    "commander": "15.1.0"
   },
   "devDependencies": {
     "@types/blessed": "0.1.27",
-    "@types/node": "24.3.1",
+    "@types/node": "26.6.12",
     "tsx": "4.23.16",
-    "typescript": "5.9.2"
+    "typescript": "7.1.2"
   }
 }
