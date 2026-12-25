@@ -1,4 +1,4 @@
-import type { Command } from "commander"
+import { InvalidArgumentError, type Command } from "commander"
 
 export interface ConnectionOptions {
   token?: string
@@ -37,9 +37,16 @@ export const withConnectionOptions = (
   return command
 }
 
+/** An empty id would drop the filter and list the whole project, so refuse it. */
+export const parsePullRequest = (value: string): string => {
+  const id = value.trim()
+  if (!id) throw new InvalidArgumentError("Give a pull request id.")
+  return id
+}
+
 export const parseLimit = (value: string): number => {
   const limit = Number.parseInt(value, 10)
   if (!Number.isFinite(limit) || limit < 1)
-    throw new Error(`Invalid limit: ${value}`)
+    throw new InvalidArgumentError("Give a number of 1 or more.")
   return limit
 }

@@ -20,6 +20,13 @@ const titleCase = (name: string): string =>
 const withBranch = (name: string, branch?: string) =>
   `${chalk.bold(name)}${branch ? ` (${branch})` : ""}`
 
+/** What an issues query looked at: a branch, a pull request, or neither. */
+export const scopeLabel = (query: {
+  branch?: string
+  pullRequest?: string
+}): string | undefined =>
+  query.pullRequest ? `pull request ${query.pullRequest}` : query.branch
+
 /** Strips the `project:` prefix SonarQube puts on component keys. */
 const componentPath = (component?: string) =>
   component?.split(":").slice(1).join(":") || component
@@ -146,12 +153,14 @@ const issueByline = (issue: Issue): string =>
 export const printIssues = ({
   projectKey,
   branch,
+  pullRequest,
   issues,
   paging,
   newCode,
 }: {
   projectKey: string
   branch?: string
+  pullRequest?: string
   issues: Issue[]
   paging?: { total: number }
   newCode?: boolean
@@ -159,7 +168,7 @@ export const printIssues = ({
   const total = paging?.total !== undefined ? ` of ${paging.total}` : ""
   const scope = newCode ? " in new code" : ""
   console.log(
-    `\n📝 Issues${scope} for: ${withBranch(projectKey, branch)} (showing ${issues.length}${total})\n`,
+    `\n📝 Issues${scope} for: ${withBranch(projectKey, scopeLabel({ branch, pullRequest }))} (showing ${issues.length}${total})\n`,
   )
   if (!issues.length) {
     console.log(chalk.green("No issues found with provided filters.") + "\n")
