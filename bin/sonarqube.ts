@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import chalk from "chalk"
-import { Command } from "commander"
+import { Command, Option } from "commander"
 import {
   readConfigFile,
   redactConfig,
@@ -12,6 +12,7 @@ import {
 } from "@kud/sonarqube"
 import {
   parseLimit,
+  parsePullRequest,
   withConnectionOptions,
   type ConnectionOptions,
 } from "../src/options.js"
@@ -171,6 +172,7 @@ type IssuesOptions = ConnectionOptions & {
   statuses?: string
   limit?: number
   newCode?: boolean
+  pullRequest?: string
   interactive?: boolean
 }
 
@@ -180,7 +182,9 @@ const issuesQuery = (
   opts: IssuesOptions,
 ): IssuesQuery => ({
   project,
-  branch,
+  // SonarQube takes a branch or a pull request, so a configured branch gives way.
+  branch: opts.pullRequest ? undefined : branch,
+  pullRequest: opts.pullRequest,
   severities: opts.severities,
   types: opts.types,
   statuses: opts.statuses,
@@ -210,6 +214,14 @@ const withIssueFilters = (command: Command) =>
       "Comma list: OPEN,CONFIRMED,REOPENED,RESOLVED,CLOSED (default: unresolved only)",
     )
     .option("--new-code", "Only issues in the new-code period")
+    .addOption(
+      new Option(
+        "--pull-request <id>",
+        "Only issues of a pull request (instead of a branch)",
+      )
+        .argParser(parsePullRequest)
+        .conflicts("branch"),
+    )
     .option("-l, --limit <n>", "Max issues to show (default 10)", parseLimit)
 
 withConnectionOptions(
@@ -638,6 +650,7 @@ Examples:
   sonarqube quality-gate --fail               why is the gate red; exit 1 if it is
   sonarqube metrics -p my-project -H https://sonarqube.example.com
   sonarqube issues --new-code --severities CRITICAL,MAJOR -l 20
+  sonarqube issues --pull-request 12 -p my-project
   sonarqube config set token=abc project=my-project host=https://sonarqube.example.com
   sonarqube print-config
 `,

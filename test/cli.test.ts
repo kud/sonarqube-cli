@@ -528,6 +528,60 @@ test("issues --statuses drops the resolved=false default", async () => {
   )
 })
 
+test("issues --pull-request filters to that pull request, over a configured branch", async () => {
+  await withFake(
+    () => ({ body: ISSUES }),
+    async (fake) => {
+      const result = await run(
+        [
+          "issues",
+          "--pull-request",
+          "12",
+          "-p",
+          "my-project",
+          "-H",
+          fake.host,
+        ],
+        { env: { SONARQUBE_BRANCH: "develop" } },
+      )
+      assert.equal(result.code, 0, result.stderr)
+      assert.equal(fake.requests[0].path, "/api/issues/search")
+      assert.equal(fake.requests[0].query.pullRequest, "12")
+      assert.equal(fake.requests[0].query.branch, undefined)
+      assert.match(result.stdout, /my-project \(pull request 12\)/)
+    },
+  )
+})
+
+test("issues without --pull-request keep the configured branch", async () => {
+  await withFake(
+    () => ({ body: ISSUES }),
+    async (fake) => {
+      await run(["issues", "-p", "my-project", "-H", fake.host], {
+        env: { SONARQUBE_BRANCH: "develop" },
+      })
+      assert.equal(fake.requests[0].query.branch, "develop")
+      assert.equal(fake.requests[0].query.pullRequest, undefined)
+    },
+  )
+})
+
+test("issues refuse --pull-request with --branch, or with an empty id", async () => {
+  await withFake(
+    () => ({ body: ISSUES }),
+    async (fake) => {
+      const target = ["issues", "-p", "my-project", "-H", fake.host]
+      const both = await run([...target, "--pull-request", "12", "-b", "main"])
+      assert.notEqual(both.code, 0)
+      assert.match(both.stderr, /cannot be used with option/)
+      const empty = await run([...target, "--pull-request", ""])
+      assert.notEqual(empty.code, 0)
+      assert.match(empty.stderr, /Give a pull request id/)
+      assert.equal(fake.requests.length, 0)
+    },
+  )
+})
+
 test("issues show the author before @ and a YYYY-MM-DD date", async () => {
   await withFake(
     () => ({ body: ISSUES }),

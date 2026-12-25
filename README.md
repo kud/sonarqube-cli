@@ -45,6 +45,7 @@ sonarqube                         # open the issues dashboard
 sonarqube quality-gate            # why is the gate red
 sonarqube quality-gate --fail     # same, exit 1 when it is (for CI)
 sonarqube issues --new-code -l 25
+sonarqube issues --pull-request 12
 ```
 
 Running `sonarqube` with no command opens the dashboard (issues list, detail and a highlighted code snippet; `b` switches branch and keeps your filters). Outside a terminal it prints help instead. `sonarqube issues -i` opens it with filters.
@@ -98,15 +99,16 @@ Ratings show as A–E. `--fail` exits 1 when the gate status is `ERROR`; `--json
 
 ### issues
 
-| Flag           | Values                                                          |
-| -------------- | --------------------------------------------------------------- |
-| `--severities` | `BLOCKER,CRITICAL,MAJOR,MINOR,INFO`                             |
-| `--types`      | `BUG,VULNERABILITY,CODE_SMELL,SECURITY_HOTSPOT`                 |
-| `--statuses`   | `OPEN,CONFIRMED,REOPENED,RESOLVED,CLOSED` (default: unresolved) |
-| `--new-code`   | Only issues in the new-code period                              |
-| `-l, --limit`  | Max issues (default 10)                                         |
+| Flag                  | Values                                                          |
+| --------------------- | --------------------------------------------------------------- |
+| `--severities`        | `BLOCKER,CRITICAL,MAJOR,MINOR,INFO`                             |
+| `--types`             | `BUG,VULNERABILITY,CODE_SMELL,SECURITY_HOTSPOT`                 |
+| `--statuses`          | `OPEN,CONFIRMED,REOPENED,RESOLVED,CLOSED` (default: unresolved) |
+| `--new-code`          | Only issues in the new-code period                              |
+| `--pull-request <id>` | Only issues of that pull request; not with `--branch`           |
+| `-l, --limit`         | Max issues (default 10)                                         |
 
-Each issue shows its author (the part before `@`) and creation date as `YYYY-MM-DD`.
+Each issue shows its author (the part before `@`) and creation date as `YYYY-MM-DD`. `--pull-request` takes over from a branch set in the environment or the config file.
 
 ## Configuration
 

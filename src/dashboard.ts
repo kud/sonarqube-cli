@@ -1,6 +1,7 @@
 import chalk from "chalk"
 import { highlight } from "cli-highlight"
 import type { Issue, IssuesQuery, SonarQubeClient } from "@kud/sonarqube"
+import { scopeLabel } from "./output.js"
 
 const HELP =
   "q:quit  ↑/↓:navigate  enter:view  r:refresh code  b:branches  h:help"
@@ -82,12 +83,12 @@ const describeFlow = (issue: any): string => {
   return steps.length ? `{cyan-fg}Flow:{/cyan-fg}\n${steps.join("\n")}` : ""
 }
 
-const describeIssue = (issue: Issue, branch?: string): string => {
+const describeIssue = (issue: Issue, scope?: string): string => {
   const meta = [
     `{bold}${SEVERITY_TAGS[issue.severity] ?? issue.severity}{/bold}`,
     `{magenta-fg}${issue.type}{/magenta-fg}`,
     STATUS_TAGS[issue.status] ?? issue.status ?? "",
-    branch ? `{gray-fg}[${branch}]{/gray-fg}` : "",
+    scope ? `{gray-fg}[${scope}]{/gray-fg}` : "",
     `{cyan-fg}${issue.key}{/cyan-fg}`,
   ]
     .filter(Boolean)
@@ -189,8 +190,9 @@ export const runDashboard = async (
   })
 
   const showIssues = () => {
+    const scope = scopeLabel(query)
     list.setLabel(
-      ` {bold}Issues (${issues.length})${query.branch ? ` [${query.branch}]` : ""}{/bold} `,
+      ` {bold}Issues (${issues.length})${scope ? ` [${scope}]` : ""}{/bold} `,
     )
     list.setItems(issues.map(listItem) as any)
     list.select(0)
@@ -211,7 +213,7 @@ export const runDashboard = async (
     const seq = ++renderSeq
     const issue = issues[idx]
     if (!issue) return
-    detail.setContent(describeIssue(issue, query.branch))
+    detail.setContent(describeIssue(issue, scopeLabel(query)))
     code.setContent("Loading code snippet...")
     screen.render()
     const source = await client.getIssueSource(issue)
@@ -279,8 +281,12 @@ export const runDashboard = async (
     }
     picker.key(["escape"], closePicker)
     picker.on("select", async (_item, idx) => {
-      // Same filters and limit as the launch; only the branch changes.
-      const nextQuery = { ...query, branch: branches[idx].name }
+      // Same filters and limit as the launch; the branch replaces any pull request.
+      const nextQuery = {
+        ...query,
+        branch: branches[idx].name,
+        pullRequest: undefined,
+      }
       try {
         issues = (await client.getIssues(nextQuery)).issues
         query = nextQuery
