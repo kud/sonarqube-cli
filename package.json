@@ -45,7 +45,7 @@
     "url": "https://github.com/kud/sonarqube-cli"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "sideEffects": false,
   "publishConfig": {
